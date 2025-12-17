@@ -1,0 +1,76 @@
+*** Begin Patch
+*** Update File: gui_remitos.py
+@@
+-    def _build_gradient(self, w, h):
+-        # Create a left->right gradient image and tile it twice for smooth scroll
+-        pre_start = self._hex_to_rgb(self._pre_start)
+-        start = self._hex_to_rgb(self._start)
+-        middle = self._hex_to_rgb(self._middle)
+-        end = self._hex_to_rgb(self._end)
+-        # Use PhotoImage; build one scanline and copy
+-        img = tk.PhotoImage(width=max(2, w*2), height=h)
+-        line = []
+-        for x in range(w):
+-            t = x / max(1, w-1)
+-            r = int(start[0] + (middle[0]-start[0]) * t)
+-            g = int(start[1] + (middle[1]-start[1]) * t)
+-            b = int(start[2] + (middle[2]-start[2]) * t)
+-            if t > 0.5:
+-                t2 = (t - 0.5) * 2
+-                r = int(middle[0] + (end[0]-middle[0]) * t2)
+-                g = int(middle[1] + (end[1]-middle[1]) * t2)
+-                b = int(middle[2] + (end[2]-middle[2]) * t2)
+-            
+-            line.append(self._rgb_to_hex(r, g, b))
+-        # tile twice
+-        pal = '{' + ' '.join(line + line) + '}'
+-        for y in range(h):
+-            img.put(pal, to=(0, y))
+-        self.delete('all')
+-        self.configure(bg=self._track)
+-        self._img = img
+-        self._img_id = self.create_image(0, h//2, image=self._img, anchor='w')
+-        self._offset = 0
++    def _build_gradient(self, w, h):
++        pre_start = self._hex_to_rgb(self._pre_start)
++        start = self._hex_to_rgb(self._start)
++        middle = self._hex_to_rgb(self._middle)
++        end = self._hex_to_rgb(self._end)
++
++        # Build a smoothly-looping gradient using four stops and smoothstep easing
++        img = tk.PhotoImage(width=max(2, w*2), height=h)
++        line = []
++
++        # Positions for stops to favor longer mid-range and softer edges
++        s0, s1, s2, s3, s4 = 0.0, 0.15, 0.50, 0.85, 1.0
++        c0, c1, c2, c3, c4 = pre_start, start, middle, end, pre_start
++
++        for x in range(w):
++            t = x / max(1, w - 1)
++            if t < s1:
++                a, b, ta = c0, c1, (t - s0) / (s1 - s0)
++            elif t < s2:
++                a, b, ta = c1, c2, (t - s1) / (s2 - s1)
++            elif t < s3:
++                a, b, ta = c2, c3, (t - s2) / (s3 - s2)
++            else:
++                a, b, ta = c3, c4, (t - s3) / (s4 - s3)
++
++            # Smoothstep for a softer transition between stops
++            ta = ta * ta * (3.0 - 2.0 * ta)
++
++            r = int(a[0] + (b[0] - a[0]) * ta)
++            g = int(a[1] + (b[1] - a[1]) * ta)
++            b_ = int(a[2] + (b[2] - a[2]) * ta)
++            line.append(self._rgb_to_hex(r, g, b_))
++
++        # Tile twice for seamless scrolling
++        pal = '{' + ' '.join(line + line) + '}'
++        for y in range(h):
++            img.put(pal, to=(0, y))
++        self.delete('all')
++        self.configure(bg=self._track)
++        self._img = img
++        self._img_id = self.create_image(0, h//2, image=self._img, anchor='w')
++        self._offset = 0
+*** End Patch

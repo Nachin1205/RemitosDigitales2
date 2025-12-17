@@ -1,0 +1,33 @@
+2025-12-16 11:38:07,331 INFO tesseract_cmd=c:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tesseract.exe
+2025-12-16 11:38:15,518 INFO tesseract_cmd=C:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tesseract.exe
+2025-12-16 11:39:08,812 INFO tesseract_cmd=c:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tesseract.exe
+2025-12-16 11:39:28,478 ERROR process failed: Traceback (most recent call last):
+  File "c:\Users\nacho\Desktop\INVOICE - copia\gui_remitos.py", line 582, in work
+    outdir_path, unresolved = core.process_zip_remitos(zip_path, outdir=outdir, mode=self.mode_var.get(), dpi=dpi)
+                              ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\nacho\Desktop\INVOICE - copia\process_remitos.py", line 197, in process_zip_remitos
+    num = extract_remito_number_from_page(page, dpi=dpi)
+  File "c:\Users\nacho\Desktop\INVOICE - copia\process_remitos.py", line 103, in extract_remito_number_from_page
+    text = ocr_image(img, psm=7)
+  File "c:\Users\nacho\Desktop\INVOICE - copia\process_remitos.py", line 37, in ocr_image
+    text = pytesseract.image_to_string(img, config=f"--psm {psm}", lang=lang)
+  File "C:\Users\nacho\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\pytesseract\pytesseract.py", line 486, in image_to_string
+    return {
+           ~
+    ...<2 lines>...
+        Output.STRING: lambda: run_and_get_output(*args),
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    }[output_type]()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\nacho\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\pytesseract\pytesseract.py", line 489, in <lambda>
+    Output.STRING: lambda: run_and_get_output(*args),
+                           ~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\nacho\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\pytesseract\pytesseract.py", line 352, in run_and_get_output
+    run_tesseract(**kwargs)
+    ~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\nacho\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\pytesseract\pytesseract.py", line 284, in run_tesseract
+    raise TesseractError(proc.returncode, get_errors(error_string))
+pytesseract.pytesseract.TesseractError: (1, 'Error opening data file c:\\Users\\nacho\\Desktop\\INVOICE - copia\\Tesseract/eng.traineddata Please make sure the TESSDATA_PREFIX environment variable is set to your "tessdata" directory. Failed loading language \'eng\' Tesseract couldn\'t load any languages! Could not initialize tesseract.')
+
+2025-12-16 11:40:48,466 INFO tesseract_cmd=C:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tesseract.exe TESSDATA_PREFIX=C:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tessdata
+2025-12-16 11:41:58,016 INFO tesseract_cmd=c:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tesseract.exe TESSDATA_PREFIX=c:\Users\nacho\Desktop\INVOICE - copia\Tesseract\tessdata
