@@ -25,16 +25,29 @@ echo === Verificando dependencias ===
   %PY% -m pip install --upgrade pyinstaller || exit /b 1
 )
 
+REM Dependencias de la app
+for %%P in (pillow pytesseract pymupdf) do (
+  %PY% -m pip show %%P >nul 2>&1 || (
+    echo [INFO] Instalando %%P...
+    %PY% -m pip install %%P || exit /b 1
+  )
+)
+
 %PY% -m pip show tkinterdnd2 >nul 2>&1 || (
   echo [INFO] Instalando tkinterdnd2...
   %PY% -m pip install tkinterdnd2 || echo [ADVERTENCIA] No se pudo instalar tkinterdnd2; se intentara continuar.
 )
 
-if not exist tesseract\tesseract.exe (
-  echo [ERROR] Falta tesseract\tesseract.exe. Copia Tesseract y tessdata aqui.
+if not exist Tesseract\tesseract.exe (
+  echo [ERROR] Falta Tesseract\tesseract.exe. Copia Tesseract y tessdata aqui.
   echo   Estructura esperada:
-  echo     tesseract\tesseract.exe
-  echo     tesseract\tessdata\spa.traineddata (y eng.traineddata si usas eng+spa)
+  echo     Tesseract\tesseract.exe
+  echo     Tesseract\tessdata\eng.traineddata (y spa.traineddata si usas spa)
+  exit /b 1
+)
+
+if not exist Tesseract\tessdata\eng.traineddata (
+  echo [ERROR] Falta Tesseract\tessdata\eng.traineddata.
   exit /b 1
 )
 
@@ -45,8 +58,8 @@ if exist "%OUTDIR%" rmdir /s /q "%OUTDIR%" >nul 2>&1
 echo === Construyendo ejecutable ===
 %PY% -m PyInstaller --noconsole --name "RenombrarRemitos" ^
   --collect-all tkinterdnd2 ^
-  --add-binary "tesseract/tesseract.exe;tesseract" ^
-  --add-data "tesseract/tessdata;tesseract/tessdata" ^
+  --add-binary "Tesseract/tesseract.exe;." ^
+  --add-data "Tesseract/tessdata;tessdata" ^
   --add-data "Logo Tucumind.webp;." ^
   gui_remitos.py
 if errorlevel 1 (

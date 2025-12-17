@@ -535,7 +535,7 @@ class App(BaseTk):
                 # Establecer TESSDATA_PREFIX para que encuentre 'spa.traineddata'
                 tessdata = tesseract_exe.parent / 'tessdata'
                 if tessdata.exists():
-                    os.environ['TESSDATA_PREFIX'] = str(tessdata.parent)
+                    os.environ['TESSDATA_PREFIX'] = str(tessdata)
         except Exception:
             pass
 
@@ -651,22 +651,46 @@ def validate_remito_number(raw: str) -> str:
 # --- runtime override: ensure Tesseract path autodetection (handles 'Tesseract'/'tesseract' and Program Files) ---
 def _app_tesseract_autoconf(self):
     try:
+        def _looks_usable_tesseract(exe: Path) -> bool:
+            try:
+                if not exe.exists():
+                    return False
+                return True
+            except Exception:
+                return False
+
+        def _prepend_path(p: Path) -> None:
+            try:
+                p = p.resolve()
+            except Exception:
+                pass
+            cur = os.environ.get("PATH", "")
+            parts = cur.split(os.pathsep) if cur else []
+            sp = str(p)
+            if sp and sp not in parts:
+                os.environ["PATH"] = sp + (os.pathsep + cur if cur else "")
+
         if getattr(sys, 'frozen', False):
             base = Path(getattr(sys, '_MEIPASS', Path('.')))
         else:
             base = Path(__file__).parent
         candidates = [
+            base / 'tesseract.exe',
             base / 'Tesseract' / 'tesseract.exe',
             base / 'tesseract' / 'tesseract.exe',
             Path('C:/Program Files/Tesseract-OCR/tesseract.exe'),
             Path('C:/Program Files (x86)/Tesseract-OCR/tesseract.exe'),
         ]
         for exe in candidates:
-            if exe.exists():
+            if _looks_usable_tesseract(exe):
+                # Asegurar que Windows encuentre las DLLs (PyInstaller suele dejarlas en sys._MEIPASS).
+                _prepend_path(base)
+                _prepend_path(exe.parent)
                 pytesseract.pytesseract.tesseract_cmd = str(exe)
-                tessdata = exe.parent / 'tessdata'
+                tessdata = (base / 'tessdata') if (base / 'tessdata').exists() else (exe.parent / 'tessdata')
                 if tessdata.exists():
-                    os.environ['TESSDATA_PREFIX'] = str(tessdata.parent)
+                    # Tesseract espera que TESSDATA_PREFIX apunte al directorio que contiene los *.traineddata
+                    os.environ['TESSDATA_PREFIX'] = str(tessdata)
                 break
     except Exception:
         pass

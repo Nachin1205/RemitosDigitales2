@@ -34,7 +34,19 @@ import pytesseract
 
 
 def ocr_image(img: Image.Image, psm: int = 6, lang: str = "eng") -> str:
-    text = pytesseract.image_to_string(img, config=f"--psm {psm}", lang=lang)
+    try:
+        text = pytesseract.image_to_string(img, config=f"--psm {psm}", lang=lang)
+    except pytesseract.pytesseract.TesseractError as e:
+        rc = getattr(e, "status", None)
+        # 0xC0000135: DLL faltante / no inicia el ejecutable (Windows).
+        if rc in (3221225781, -1073741515):
+            cmd = getattr(pytesseract.pytesseract, "tesseract_cmd", "tesseract")
+            raise RuntimeError(
+                "Tesseract no pudo iniciar (DLL faltante). "
+                f"Revisa que `tesseract.exe` funcione y que su carpeta tenga todas las DLLs necesarias. "
+                f"tesseract_cmd={cmd}"
+            ) from e
+        raise
     return re.sub(r"[ \t]+", " ", text)
 
 
