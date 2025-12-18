@@ -249,22 +249,13 @@ class ReviewWindow(tk.Toplevel):
         self.load_current()
 
     def save_and_next(self):
-        # Aceptar directamente 14 dígitos (6-3-5 concatenado)
         raw_in = self.entry.get()
-        s14 = ''.join(ch for ch in raw_in.upper() if ch.isalnum())
-        num = s14 if (len(s14) == 14 and s14.isdigit()) else ''
+        num = validate_remito_number(raw_in)
         if not num:
-            num = validate_remito_number(raw_in)
-        if not num:
-            s = ''.join(ch for ch in raw_in.upper() if ch.isalnum())
-            if len(s) == 12:
-                g1, g2 = s[:4], s[4:]
-                g1 = core._normalize_numeric(g1)
-                g2 = core._normalize_numeric(g2)
-                if g1.isdigit() and g2.isdigit():
-                    num = f"{g1}{g2}"
-        if not num:
-            messagebox.showwarning("Número inválido", "Ingrese un número con formato 00000X000XXXXX")
+            messagebox.showwarning(
+                "Número inválido",
+                "Ingrese un número (14 dígitos 6-3-5, o 12 dígitos 4+8) o un nombre de nota/documento (se sanitiza a un nombre de archivo)."
+            )
             return
         item = self.unresolved[self.idx]
         pdf: Path = item['pdf']
@@ -640,13 +631,40 @@ class App(BaseTk):
         messagebox.showinfo("ZIP generado", f"Archivo: {zip_out}")
 
 
-# --- override: validate_remito_number to accept 14 or 12 digits ---
+# --- override: validate_remito_number para revisión manual (más permisivo) ---
 def validate_remito_number(raw: str) -> str:
-    """Valida entrada manual: 14 o 12 digitos."""
-    s = ''.join(ch for ch in raw if ch.isalnum())
+    """
+    Permite:
+    - 14 dígitos exactos (6-3-5) → se usa tal cual.
+    - 12 dígitos (4+8) → se mapea a 6-3-5 con ceros: 0006-00044182 -> 00000600044182.
+    - Cualquier texto (ej. notas) → se sanitiza a un nombre seguro: alfanumérico + - _ .
+    """
+    s = ''.join(ch for ch in raw.upper() if ch.isalnum())
+    if not s:
+        return ''
     s = core._normalize_numeric(s)
-    if s.isdigit() and len(s) in (14, 12):
+    # 14 dígitos
+    if s.isdigit() and len(s) == 14:
         return s
+    # 4+8 -> 6-3-5
+    if s.isdigit() and len(s) == 12:
+        g1 = s[:4].zfill(6)
+        g2 = s[4:]
+        mid = g2[:3].zfill(3)
+        tail = g2[3:].zfill(5)
+        return f"{g1}{mid}{tail}"
+    # Fallback: sanitizar a nombre seguro (para notas u otros documentos)
+    safe = []
+    for ch in raw.strip():
+        if ch.isalnum():
+            safe.append(ch)
+        elif ch in ('-', '_', '.', ' '):
+            safe.append('_' if ch == ' ' else ch)
+        # caracteres demás se descartan
+    name = ''.join(safe).strip('_')
+    if name:
+        # límite razonable de longitud para nombre de archivo
+        return name[:80]
     return ''
 # --- runtime override: ensure Tesseract path autodetection (handles 'Tesseract'/'tesseract' and Program Files) ---
 def _app_tesseract_autoconf(self):

@@ -70,30 +70,31 @@ def _normalize_numeric(s: str) -> str:
     return "".join(_NUM_AMBIGUOUS_MAP.get(c, c) for c in s)
 
 
-# Formato 6-3-5 numérico, pero tolerante a menos dígitos en 2º y 3º grupo.
-# Luego se rellena con ceros a la izquierda hasta 3 y 5 respectivamente
-
-_REM_PAT = re.compile(r"(\d{6})\W*(\d{1,3})\W*(\d{1,5})")
-# Variante común estilo factura (4+8 dígitos), opcional 'REMITO' delante
-_REM_PAT_4_8 = re.compile(r"(?:REMITO\s*)?(\d{4})\W*(\d{8})")
+# Formato esperado estricto: 6 dígitos + 3 dígitos + 5 dígitos (14 dígitos totales).
+_REM_PAT = re.compile(r"(\d{6})\W*(\d{3})\W*(\d{5})")
+# Variante 4+8 típica en encabezado ("REMITO 0006-00044182"), con o sin la palabra.
+_REM_PAT_4_8 = re.compile(r"(?:REMITO[\s:|-]*)?(\d{4})\D*(\d{8})")
 
 
 def extract_remito_number_from_text(text: str) -> Optional[str]:
     up = text.upper()
-    # 6-3-5 todo numérico
+    # Prioridad: 4+8 en encabezado ("REMITO 0006-00044182") → mapear a 6-3-5
+    for m in _REM_PAT_4_8.finditer(up):
+        g1_raw = _normalize_numeric(m.group(1))
+        g2_raw = _normalize_numeric(m.group(2))
+        if g1_raw.isdigit() and len(g1_raw) == 4 and g2_raw.isdigit() and len(g2_raw) == 8:
+            g1 = g1_raw.zfill(6)           # 4 -> 6 dígitos
+            mid = g2_raw[:3].zfill(3)      # primeros 3 dígitos
+            tail = g2_raw[3:].zfill(5)     # últimos 5 dígitos
+            return f"{g1}{mid}{tail}"
+    # Fallback: 6-3-5 numérico estricto (sin rellenar; si falta algo -> manual)
     for m in _REM_PAT.finditer(up):
         g1 = _normalize_numeric(m.group(1))
         g2 = _normalize_numeric(m.group(2))
         g3 = _normalize_numeric(m.group(3))
-        if g1.isdigit() and len(g1) == 6 and g2.isdigit() and g3.isdigit():
-            # No rellenar: conservar longitud original (p. ej. 00000700089)
+        if g1.isdigit() and g2.isdigit() and g3.isdigit():
+            # Ya vienen exactos 6-3-5; no rellenamos para que OCR incompleto vaya a revisión manual.
             return f"{g1}{g2}{g3}"
-    # 4+8 numérico
-    for m in _REM_PAT_4_8.finditer(up):
-        g1 = _normalize_numeric(m.group(1))
-        g2 = _normalize_numeric(m.group(2))
-        if g1.isdigit() and len(g1) == 4 and g2.isdigit() and len(g2) == 8:
-            return f"{g1}{g2}"
     return None
 
 
@@ -126,13 +127,6 @@ def extract_remito_number_from_page(page: fitz.Page, dpi: int = 160) -> Optional
         if num:
             return num
 
-    # Intento: página completa PSM 6 y PSM 4
-    img_full = render_page_image(page, dpi=dpi)
-    for psm in (6, 4):
-        text_full = ocr_image(img_full, psm=psm)
-        num = extract_remito_number_from_text(text_full)
-        if num:
-            return num
     return None
 
 
